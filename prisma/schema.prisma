@@ -1,0 +1,145 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum ItemCategory {
+  RAW_MATERIAL
+  INTERMEDIATE
+  WEAPON
+  AMMO
+  PROTECTION
+  MEDICAL
+  VEHICLE_PART
+  NARCOTIC
+  LUXURY
+  CONSUMABLE
+}
+
+enum FrameworkTarget {
+  QBCORE
+  QBOX
+  VRP_CREATIVE
+  ESX_LEGACY
+}
+
+model EconomyProfile {
+  id                    String            @id @default(uuid())
+  name                  String
+  description           String?
+  targetFramework       FrameworkTarget   @default(QBCORE)
+
+  activePlayers         Int               @default(120)
+  hoursPerDay           Float             @default(4.0)
+  pctIllegalWorkers     Float             @default(30.0)
+
+  baseHourlyWageLegal   Float             @default(3500.0)
+  illegalGrossHourly    Float             @default(8000.0)
+  washTaxPercentage     Float             @default(30.0)
+
+  dailyFixedTax         Float             @default(4000.0)
+  hourlyActiveSink      Float             @default(1500.0)
+  detranImpoundFee      Float             @default(6000.0)
+  detranFreqWeekly      Float             @default(2.0)
+  avgDailyPoliceFines   Float             @default(2000.0)
+  hospitalBill          Float             @default(2500.0)
+
+  shootoutsPerDayPerCap Float             @default(0.5)
+  deathLootLossPct      Float             @default(65.0)
+  factionMemberSize     Int               @default(15)
+
+  items                 Item[]
+  recipes               Recipe[]
+  simulationRuns        SimulationRun[]
+
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+}
+
+model Item {
+  id               String          @id @default(uuid())
+  profileId        String
+  profile          EconomyProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  spawnName        String
+  label            String
+  category         ItemCategory
+  weightKg         Float           @default(0.5)
+  basePrice        Float           @default(0.0)
+  blackMarketPrice Float?
+  isDecayable      Boolean         @default(false)
+  decayRatePerDay  Float           @default(0.0)
+  illegalItem      Boolean         @default(false)
+
+  recipesAsOutput  Recipe[]        @relation("RecipeOutput")
+  recipeInputs     RecipeInput[]
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([profileId, spawnName])
+}
+
+model Recipe {
+  id               String          @id @default(uuid())
+  profileId        String
+  profile          EconomyProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  outputItemId     String
+  outputItem       Item            @relation("RecipeOutput", fields: [outputItemId], references: [id], onDelete: Cascade)
+  outputQuantity   Int             @default(1)
+
+  craftingTimeSec  Int             @default(10)
+  benchType        String          @default("workbench")
+  laborCost        Float           @default(0.0)
+  workbenchFee     Float           @default(0.0)
+  successRatePct   Float           @default(100.0)
+
+  inputs           RecipeInput[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model RecipeInput {
+  id             String   @id @default(uuid())
+  recipeId       String
+  recipe         Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity       Int      @default(1)
+}
+
+model SimulationRun {
+  id               String          @id @default(uuid())
+  profileId        String
+  profile          EconomyProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  daysSimulated    Int             @default(90)
+  agentCount       Int             @default(500)
+  finalMoneySupply Float
+  finalTreasury    Float
+  accumulatedCpi   Float
+  giniCoefficient  Float
+  statusDiagnostic String
+
+  snapshots        SimulationSnapshot[]
+  createdAt        DateTime          @default(now())
+}
+
+model SimulationSnapshot {
+  id               String          @id @default(uuid())
+  simulationRunId  String
+  simulationRun    SimulationRun   @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+
+  dayIndex         Int
+  totalMoneySupply Float
+  treasuryBalance  Float
+  avgPurchasingPwr Float
+  dailyFaucets     Float
+  dailySinks       Float
+  dailyCombatBurn  Float
+}
