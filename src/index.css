@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root {
+  min-height: 100vh;
+}
+
+body {
+  background: #0a0e14;
+  color: #e5e7eb;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #263042; border-radius: 4px; }
+
+.fee-card {
+  background: #111722;
+  border: 1px solid #1e2736;
+  border-radius: 12px;
+}
+
+.fee-input {
+  background: #0d1320;
+  border: 1px solid #1e2736;
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  width: 100%;
+  color: inherit;
+  font-size: 0.85rem;
+}
+
+.fee-input:focus { outline: 1px solid #3b82f6; }
